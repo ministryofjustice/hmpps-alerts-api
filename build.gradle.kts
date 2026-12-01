@@ -33,7 +33,11 @@ dependencies {
   implementation("uk.gov.justice.service.hmpps:hmpps-sqs-spring-boot-starter:7.6.0")
 
   // OpenAPI
-  implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
+  implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0")
+  constraints {
+    // Temporarily pin swagger-ui for dompurify issues CVE-2026-11680(2-4)
+    implementation("org.webjars:swagger-ui:5.34.1")
+  }
 
   // Test dependencies
   testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
