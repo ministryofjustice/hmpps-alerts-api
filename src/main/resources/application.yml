@@ -26,7 +26,8 @@ spring:
             client-id: ${client.id}
             client-secret: ${client.secret}
             authorization-grant-type: client_credentials
-            scope: read
+            scope:
+              - read
         provider:
           hmpps-auth:
             token-uri: ${api.base.url.hmpps-auth}/oauth/token
@@ -127,3 +128,4 @@ springdoc:
   swagger-ui:
     enabled: false
     filter: true
+    version: 5.34.1
