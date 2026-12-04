@@ -51,6 +51,9 @@ dependencies {
   testImplementation("org.awaitility:awaitility-kotlin:4.3.0")
   testImplementation("io.jsonwebtoken:jjwt-impl:0.13.0")
   testImplementation("io.jsonwebtoken:jjwt-jackson:0.13.0")
+  testImplementation("io.swagger.parser.v3:swagger-parser:2.1.49") {
+    exclude(group = "io.swagger.core.v3")
+  }
 }
 
 kotlin {
