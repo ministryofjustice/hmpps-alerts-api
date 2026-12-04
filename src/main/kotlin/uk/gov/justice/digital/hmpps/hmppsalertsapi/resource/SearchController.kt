@@ -51,7 +51,7 @@ class SearchController(private val alertService: AlertService) {
   @PostMapping("/prison-numbers")
   @PreAuthorize("hasAnyRole('$ROLE_PRISONER_ALERTS__RO', '$ROLE_PRISONER_ALERTS__RW', '$ROLE_PRISONER_ALERTS__PRISONER_ALERTS_ADMINISTRATION_UI')")
   @UsernameHeader
-  fun retrievePrisonerAlerts(
+  fun retrieveBatchPrisonerAlerts(
     @RequestBody
     @NotEmpty(message = "Prison numbers must not be empty")
     prisonNumbers: Set<String>,
