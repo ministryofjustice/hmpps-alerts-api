@@ -5,12 +5,17 @@ import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.oas.models.Operation
 import io.swagger.v3.oas.models.info.Contact
 import io.swagger.v3.oas.models.info.Info
+import io.swagger.v3.oas.models.security.OAuthFlow
+import io.swagger.v3.oas.models.security.OAuthFlows
+import io.swagger.v3.oas.models.security.Scopes
 import io.swagger.v3.oas.models.security.SecurityRequirement
 import io.swagger.v3.oas.models.security.SecurityScheme
 import io.swagger.v3.oas.models.servers.Server
 import io.swagger.v3.oas.models.tags.Tag
+import org.springdoc.core.customizers.OpenApiCustomizer
 import org.springdoc.core.customizers.OperationCustomizer
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.info.BuildProperties
 import org.springframework.context.ApplicationContext
 import org.springframework.context.annotation.Bean
@@ -30,7 +35,11 @@ const val ADMIN_UI_ONLY = "Admin UI Only"
 const val NOMIS_SYNC_ONLY = "Nomis Sync Only"
 
 @Configuration
-class OpenApiConfiguration(buildProperties: BuildProperties) {
+class OpenApiConfiguration(
+  buildProperties: BuildProperties,
+  @Value($$"${api.base.url.hmpps-auth}")
+  val oauthUrl: String,
+) {
   private val version: String = buildProperties.version ?: "unknown"
 
   @Autowired
@@ -43,6 +52,7 @@ class OpenApiConfiguration(buildProperties: BuildProperties) {
         Server().url("https://alerts-api-dev.hmpps.service.justice.gov.uk").description("dev"),
         Server().url("https://alerts-api-preprod.hmpps.service.justice.gov.uk").description("preprod"),
         Server().url("https://alerts-api.hmpps.service.justice.gov.uk").description("prod"),
+        Server().url("http://localhost:8080").description("local"),
       ),
     )
     .info(
@@ -96,7 +106,14 @@ class OpenApiConfiguration(buildProperties: BuildProperties) {
           .scheme("bearer")
           .bearerFormat("JWT")
           .`in`(SecurityScheme.In.HEADER)
-          .name("Authorization"),
+          .name("Authorization")
+          .description("An HMPPS Auth access token."),
+      ).addSecuritySchemes(
+        "hmpps-auth",
+        SecurityScheme()
+          .flows(getFlows())
+          .type(SecurityScheme.Type.OAUTH2)
+          .openIdConnectUrl("$oauthUrl/.well-known/openid-configuration"),
       ),
     )
     .addSecurityItem(SecurityRequirement().addList("bearer-jwt", listOf("read", "write")))
@@ -119,6 +136,29 @@ class OpenApiConfiguration(buildProperties: BuildProperties) {
       Tag().name(ADMIN_ONLY)
         .description("Endpoints for alerts admins only - Not to be used by any service - for manual use by admin team members only"),
     )
+
+  fun getFlows(): OAuthFlows {
+    val flows = OAuthFlows()
+    val clientCredflow = OAuthFlow()
+    clientCredflow.tokenUrl = "$oauthUrl/oauth/token"
+    val scopes = Scopes()
+      .addString("read", "Allows read of data")
+      .addString("write", "Allows write of data")
+    clientCredflow.scopes = scopes
+    val authflow = OAuthFlow()
+    authflow.authorizationUrl = "$oauthUrl/oauth/authorize"
+    authflow.tokenUrl = "$oauthUrl/oauth/token"
+    authflow.scopes = scopes
+    return flows.clientCredentials(clientCredflow).authorizationCode(authflow)
+  }
+
+  @Bean
+  fun subjectAccessRequestSecurityCustomiser(): OpenApiCustomizer = OpenApiCustomizer { openApi ->
+    openApi.paths
+      ?.values
+      ?.flatMap { it.readOperations() }
+      ?.forEach { it.addSecurityItem(SecurityRequirement().addList("bearer-jwt")) }
+  }
 
   @Bean
   fun preAuthorizeCustomizer(): OperationCustomizer = OperationCustomizer { operation: Operation, handlerMethod: HandlerMethod ->
