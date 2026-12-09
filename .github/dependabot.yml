@@ -55,6 +55,9 @@ updates:
       - dependency-name: "localstack/localstack"
         versions:
           - ">4"
+      - dependency-name: "postgres"
+        versions:
+          - ">18"
   - package-ecosystem: "github-actions"
     multi-ecosystem-group: "infrastructure"
     directory: "/"
