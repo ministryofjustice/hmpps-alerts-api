@@ -137,7 +137,7 @@ class OpenApiConfiguration(
         .description("Endpoints for alerts admins only - Not to be used by any service - for manual use by admin team members only"),
     )
 
-  fun getFlows(): OAuthFlows {
+  private fun getFlows(): OAuthFlows {
     val flows = OAuthFlows()
     val clientCredflow = OAuthFlow()
     clientCredflow.tokenUrl = "$oauthUrl/oauth/token"
